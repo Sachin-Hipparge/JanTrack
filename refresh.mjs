@@ -1,13 +1,24 @@
-// Enable environment proxies on Node versions that support them.
 import * as http from "node:http";
+import { projects, tenders } from "./projects.mjs";
 http.setGlobalProxyFromEnv?.();
-try {
-  const { collect } = await import("./collector.mjs");
-  await collect();
-} catch (error) {
-  console.error("Collector error on", process.version, error.cause ?? error);
-  if (error.message.includes("node:sqlite")) {
-    console.error("Install the latest Node 24 release for built-in SQLite.");
-  }
-  process.exitCode = 1;
-}
+const jobs = {
+  projects,
+  tenders,
+  notices: async () => (await import("./collector.mjs")).collect(),
+};
+let successes = 0;
+await Promise.all(
+  Object.entries(jobs).map(async ([name, job]) => {
+    try {
+      await job();
+      successes++;
+    } catch (error) {
+      console.error(
+        name,
+        "refresh failed. Keeping previous snapshot.",
+        error.cause ?? error,
+      );
+    }
+  }),
+);
+if (!successes) process.exitCode = 1;

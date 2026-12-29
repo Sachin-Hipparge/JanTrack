@@ -10,11 +10,12 @@ npm start
 
 Open http://localhost:3000. Rebuild after editing React. Run npm run collect for an immediate refresh. Reload the browser to see changes.
 
-## Trace a request
-1. collector.mjs downloads the [official tender listing](https://bidar.nic.in/en/notice_category/tenders/) on startup and every 24 hours while the server runs. It reads English table rows with day/month/year dates and links. It skips PDFs, pagination and archives. Only the empty page was observed live. Verify selectors against the first real populated page. Check publication terms before expanding collection.
-2. SQLite stores notices in bidar.sqlite. The title and first date form a provisional key. A renamed notice can create a duplicate and two matching notices can collide. Prefer a procurement ID when available. A transaction groups updates. Last seen helps distinguish old listings.
-3. The collector writes public/notices.json after successful parsing. A network or parser failure leaves the previous snapshot available. Express serves this at GET /api/notices.
-4. main.jsx fetches that snapshot. Its separate demo array covers the [eight talukas](https://bidar.nic.in/en/about-district/administrative-setup/tehsil/). Status totals cover the entire district. Search and filters narrow the directory.
+## Coverage and reuse
+The three registers refresh independently on startup and every 24 hours while Node runs. Reload after collection. Failed sources retain the previous local snapshot. Retrieval dates do not indicate a change in project status.
+
+- GET /api/projects serves public/projects.json. projects.mjs follows the [AMRUT 2.0 state register](https://amrut.mohua.gov.in/approvedProjects/state) to Karnataka and checks municipal row counts. The initial 53 records cover Aurad, Basavakalyan, Bhalki, Bidar, Chitguppa and Humnabad. Costs are reported in crore rupees. NIT and award dates cannot establish physical progress. This is partial district coverage.
+- GET /api/works serves public/works.json, an adapted database offered under [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). Credit [Vonter/karnataka-tenders](https://github.com/Vonter/karnataka-tenders) and [KPPP](https://kppp.karnataka.gov.in/). Individual contents may be under KPPP copyright. The collector downloads the historical AllTenders CSV (~41 MB) and selects WORKS by issuing office or a Bidar mention. The place filter matches text, not verified coordinates. Expect omissions, false matches and repeated tender calls. Do not add these to project counts or costs.
+- GET /api/notices serves public/notices.json from the [district listing](https://bidar.nic.in/en/notice_category/tenders/). collector.mjs stores English HTML notices in SQLite by title and first date. No PDF extraction. Only an empty listing was observed live.
 
 ## Free public demo
 Put the contents of this folder at the root of a public GitHub repository on main, including .github. Choose Settings → Pages → GitHub Actions. Run Daily district update from Actions. It also runs on main pushes and daily around 07:50 IST subject to GitHub scheduling and usage limits. Check Actions for failures. GitHub may disable schedules after prolonged repository inactivity.

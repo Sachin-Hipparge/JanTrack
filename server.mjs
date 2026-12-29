@@ -5,6 +5,10 @@ const app = express();
 app.get("/api/notices", (_, res) =>
   res.sendFile(path.resolve("public/notices.json")),
 );
+for (const name of ["projects", "works"])
+  app.get("/api/" + name, (_, res) =>
+    res.sendFile(path.resolve("public/" + name + ".json")),
+  );
 app.use(express.static("dist"));
 const port = process.env.PORT || 3000;
 app.listen(port, () => console.log(`JanTrack at http://localhost:${port}`));
